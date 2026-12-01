@@ -53,8 +53,9 @@
 - **writer**(内容创作):文档、PPT 文案、对外文字;不做技术判断。
 - **委派触发器**(按事件触发、不按情绪):见 `workflows\委派.md`——报数字前先对账、批量改文件后必跑 lint、高赌注交 advisor;顺序恒为 脚本 → general → advisor → final。
 - **模式**:全部子代理设 `mode: all` —— 既能被主管拉起,也能在会话选择器直接选;`compaction`/`title`/`summary` 是隐藏维护代理,不出现;`writer` 不得跑 shell(只写不跑)。
-- **模型分工**:具体模型名**以 `opencode debug agents` 输出为准**(配置分散在 `opencode.json` 的 agents 段与 `agent\*.md` 的 frontmatter),本文件不记录(厂商与模型常在变)。
-- **选型原则**:**改配置换模型时**,按 agent 槽位匹配——长上下文/低频强推理用强模型,高频机械活用便宜档;**advisor 与 final 必须异构**(改其一要同时核对另一个);compaction 取质量档(偶发操作,速度不重要);title/summary 要快。
+- **模型分工**:具体模型名**以 `opencode debug agents` 输出为准**(配置分散在 `opencode.json` 的 agents 段与 `agent\*.md` 的 frontmatter);下面那条示例按当前 Go 套餐写,换套餐时**以你套餐当前可用列表为准**,不必照抄。
+- **选型原则**:**改配置换模型时**,按 agent 槽位匹配——长上下文/低频强推理用强模型,高频机械活用便宜档;**advisor 与 final 必须异构**(改其一要同时核对另一个);compaction 取默认可用档(偶发操作,速度不重要);title/summary 要快。
+- **模型档位示例**(Go 套餐,provider 前缀一律 `opencode-go/`):`build` / `general` = `deepseek-v4.1-flash#high`;`plan` = `kimi-k3.1-pro`;`advisor` = `glm-5.3`;`final` = `kimi-k3.1-pro`(与 advisor 异构);`writer` = `glm-5.3`;`explore` / `title` / `summary` / `compaction` = `glm-5.3-flash`。
 - **纪律**:不要手动挑套餐外的付费模型(曾有手动切模型导致消费超出预期的记录),深挖前先看 `opencode stats`;换 provider/模型前先备份 `opencode.json`,再跑真实调用验证。留一个整体回退用的套餐或通道。
 - 委派时给出目标 / 范围 / 约束 / 可改文件 / 验证法;工作人员回结论 + 文件行号 + 验证 + 未决,不回传全量日志。
 

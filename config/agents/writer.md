@@ -1,7 +1,7 @@
 ---
-description: 中文内容创作(Qwen3.8 Max)。写文档、PPT 文案、对外文字。不做技术判断，不改代码。
+description: 中文内容创作(GLM-5.3)。写文档、PPT 文案、对外文字。不做技术判断，不改代码。
 mode: all
-model: opencode-go/qwen3.8-max
+model: opencode-go/glm-5.3
 color: "#7dcfff"
 permissions:
   - action: shell

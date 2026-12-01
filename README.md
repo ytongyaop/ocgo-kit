@@ -96,12 +96,12 @@ oh-my-opencode（下称 omo）和本仓库做的是同一件事——给 opencod
 
 Go 套餐内养起来的档位对应关系：
 
-- 主力（build / plan / general）：DeepSeek
+- 主力（build / general）：DeepSeek
+- 规划（plan）：Kimi
 - 评审（advisor）：GLM
 - 仲裁（final）：Kimi——特意和 GLM 异构，不一起犯同样的错
-- 写作（writer）：Qwen
-- 检索（explore）、压缩（compaction）：便宜的 Flash 档
-- 标题/摘要（title / summary）：最快的小模型
+- 写作（writer）：GLM
+- 检索 / 压缩 / 标题 / 摘要（explore / compaction / title / summary）：GLM Flash 档
 
 配置里不锁具体版本号：模型迭代快，这里给的是"档位对应关系"，具体 ID 以你套餐当前可用列表为准。档位怎么分、为什么这么分，见 `docs/02-额度分配.md`。
 

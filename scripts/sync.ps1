@@ -12,8 +12,10 @@
 
   判据（-Check）：
     1. 文件集   kit\config\workflows\*.md 的文件名集合 == 现场 workflows\*.md 的文件名集合
+               （现场多出来、但写在 sync-exclude.txt 里的文件名不计入比较，例如维护者的私有流程文件）
     2. 四键     每个流程 md 的头部都含 触发: / 不触发: / 前置产物: / 产出物: 四个键
     3. 私有信息 kit 内不含未令牌化的用户名、用户目录绝对路径、工作目录绝对路径
+               （`C:\Users\你的名字`、`<我>`、`YOUR_USERNAME`、`{{...}}` 这类占位写法不算泄露）
 
   -Apply 只动 config\workflows\。AGENTS.md / docs / README / PROMPT 属于策展内容，
   需要人工同步；脚本每次跑完都会把这些提醒打出来。
@@ -33,6 +35,7 @@ if (-not $LiveRoot) { $LiveRoot = Join-Path $env:USERPROFILE '.config\opencode' 
 
 $KitWorkflows = Join-Path $KitRoot 'config\workflows'
 $LiveWorkflows = Join-Path $LiveRoot 'workflows'
+$ExcludeFile = Join-Path $PSScriptRoot 'sync-exclude.txt'
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 function Write-Usage {
@@ -89,26 +92,44 @@ function Get-WorkflowNames([string]$dir) {
   return @(Get-ChildItem -LiteralPath $dir -File -Filter '*.md' | ForEach-Object { $_.Name })
 }
 
+# 排除清单：现场有、但故意不进 kit 的文件名。清单不存在 = 空清单。
+function Get-SyncExcludes {
+  if (-not (Test-Path -LiteralPath $ExcludeFile)) { return @() }
+  $names = @()
+  foreach ($line in [IO.File]::ReadAllLines($ExcludeFile, [Text.Encoding]::UTF8)) {
+    $t = $line.Trim()
+    if (-not $t) { continue }
+    if ($t.StartsWith('#')) { continue }
+    $names += $t
+  }
+  return @($names)
+}
+
 # 判据 1：文件名集合
 function Test-WorkflowFileSet {
   if (-not (Test-Path -LiteralPath $LiveWorkflows)) {
     Report-Drift '文件集' "现场 workflows 目录不存在：$LiveWorkflows（-LiveRoot 传对了吗）"
     return
   }
+  $excludes = Get-SyncExcludes
   $kitNames = Get-WorkflowNames $KitWorkflows
-  $liveNames = Get-WorkflowNames $LiveWorkflows
+  $allLiveNames = Get-WorkflowNames $LiveWorkflows
+  $liveNames = @($allLiveNames | Where-Object { $excludes -notcontains $_ })
+  $ignored = @($allLiveNames | Where-Object { $excludes -contains $_ })
 
   $missing = @($liveNames | Where-Object { $kitNames -notcontains $_ })
   $extra = @($kitNames | Where-Object { $liveNames -notcontains $_ })
+  $suffix = ''
+  if ($ignored.Count) { $suffix = "（已按 sync-exclude.txt 忽略 {0} 个：{1}）" -f $ignored.Count, ($ignored -join '、') }
 
   if ($missing.Count -eq 0 -and $extra.Count -eq 0) {
-    Report-Ok '文件集' ("两边都是 {0} 个：{1}" -f $liveNames.Count, ($liveNames -join '、'))
+    Report-Ok '文件集' (("两边都是 {0} 个：{1}" -f $liveNames.Count, ($liveNames -join '、')) + $suffix)
   }
   else {
     $bits = @()
     if ($missing.Count) { $bits += "kit 缺 $($missing.Count) 个：$($missing -join '、')" }
     if ($extra.Count) { $bits += "kit 多 $($extra.Count) 个：$($extra -join '、')" }
-    Report-Drift '文件集' ("kit {0} 个 / 现场 {1} 个；{2}" -f $kitNames.Count, $liveNames.Count, ($bits -join '；'))
+    Report-Drift '文件集' (("kit {0} 个 / 现场 {1} 个；{2}" -f $kitNames.Count, $liveNames.Count, ($bits -join '；')) + $suffix)
   }
 }
 
@@ -144,8 +165,9 @@ function Test-PrivateLeaks {
   if ($env:USERNAME) {
     $patterns += @{ p = [regex]::Escape($env:USERNAME); label = '用户名' }
   }
-  # 只认反斜杠形态的绝对路径；正斜杠 + YOUR_USERNAME 的模板写法属于占位符，不算泄露。
-  $patterns += @{ p = '[A-Za-z]:\\Users\\'; label = '用户目录绝对路径' }
+  # 只认反斜杠形态的绝对路径；`C:\Users\你的名字`、`<我>`、`YOUR_USERNAME`、`{{...}}`
+  # 这类明确的占位写法属于模板，不算泄露（bug_report.yml 的填写示例就会这样写）。
+  $patterns += @{ p = '[A-Za-z]:\\Users\\(?!你的名字|你的用户名|YOUR_USERNAME|<|\{\{)'; label = '用户目录绝对路径' }
   $patterns += @{ p = '[A-Za-z]:\\workspace\\work'; label = '工作目录绝对路径' }
 
   $textExts = @('.md', '.ps1', '.mjs', '.js', '.json', '.example', '.txt', '.yml', '.yaml', '.toml')
@@ -187,7 +209,8 @@ function Invoke-Apply {
     New-Item -ItemType Directory -Force -Path $KitWorkflows | Out-Null
   }
 
-  $names = Get-WorkflowNames $LiveWorkflows
+  $excludes = Get-SyncExcludes
+  $names = @(Get-WorkflowNames $LiveWorkflows | Where-Object { $excludes -notcontains $_ })
   foreach ($name in $names) {
     $src = Join-Path $LiveWorkflows $name
     $dst = Join-Path $KitWorkflows $name
