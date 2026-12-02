@@ -5,6 +5,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- `docs/10-命名规范.md`：脱敏后的文件与目录命名规范（字符规则、kebab-case、目录英文文档中文、改名安全流程）。
+
 ### Changed
 
 - 模型配置统一到 `opencode-go` 单一来源；写作角色改用 `glm-5.3`。
